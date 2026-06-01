@@ -2,6 +2,7 @@
 #include "ui_mainwindow.h"
 #include "shanghaidata.h"
 #include "addlinedialog.h"
+#include "theme.h"
 #include <QHBoxLayout>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -10,11 +11,13 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
-    , m_network(new MetroNetwork(this))
+    , m_network(new MetroNetwork())
 {
     ui->setupUi(this);
     setWindowTitle("上海地铁换乘指南系统");
     resize(1400, 900);
+
+    Theme::applyPalette();
 
     ShanghaiData::loadAllData(*m_network);
 
@@ -46,15 +49,57 @@ MainWindow::MainWindow(QWidget *parent)
     auto* toolMenu = menuBar()->addMenu("工具");
     toolMenu->addAction("添加线路", this, &MainWindow::onAddLine);
 
+    auto* viewMenu = menuBar()->addMenu("视图");
+    m_themeAction = viewMenu->addAction("切换深色/浅色模式", this, &MainWindow::onToggleTheme);
+    viewMenu->addAction("跟随系统", [this]() {
+        Theme::setMode(ThemeMode::Auto);
+        applyThemeStyles();
+    });
+
     auto* helpMenu = menuBar()->addMenu("帮助");
     helpMenu->addAction("关于", this, &MainWindow::onAbout);
 
+    applyThemeStyles();
     statusBar()->showMessage("点击地图选择站点，或使用右侧面板查询路线");
 }
 
 MainWindow::~MainWindow()
 {
     delete ui;
+    delete m_network;
+}
+
+void MainWindow::onToggleTheme() {
+    if (Theme::isDark()) {
+        Theme::setMode(ThemeMode::Light);
+    } else {
+        Theme::setMode(ThemeMode::Dark);
+    }
+    applyThemeStyles();
+}
+
+void MainWindow::applyThemeStyles() {
+    Theme::applyPalette();
+    bool dark = Theme::isDark();
+
+    m_mapWidget->update();
+
+    if (dark) {
+        m_themeAction->setText("切换到浅色模式");
+        menuBar()->setStyleSheet(
+            "QMenuBar { background-color: #2b2b2b; color: #ddd; }"
+            "QMenuBar::item:selected { background-color: #3d3d3d; }"
+            "QMenu { background-color: #2b2b2b; color: #ddd; border: 1px solid #555; }"
+            "QMenu::item:selected { background-color: #3d3d3d; }");
+        statusBar()->setStyleSheet(
+            "QStatusBar { background-color: #2b2b2b; color: #aaa; }");
+    } else {
+        m_themeAction->setText("切换到深色模式");
+        menuBar()->setStyleSheet("");
+        statusBar()->setStyleSheet("");
+    }
+
+    m_routePanel->updateTheme();
 }
 
 void MainWindow::onAddLine() {
@@ -76,9 +121,9 @@ void MainWindow::onAddLine() {
     line.name = name;
     line.color = color;
 
-    double baseX = 100 + (lineId % 8) * 100;
-    double baseY = 100 + (lineId / 8) * 150;
-    double step = 30;
+    double baseX = 150 + (lineId % 8) * 180;
+    double baseY = 150 + (lineId / 8) * 270;
+    double step = 54;
 
     for (int i = 0; i < stations.size(); i++) {
         const Station* existing = m_network->getStationByName(stations[i]);
@@ -111,5 +156,6 @@ void MainWindow::onAbout() {
         "• 图形化显示地铁网络\n"
         "• 动态添加线路和站点\n"
         "• BFS最短路径换乘查询\n"
-        "• 图形化显示乘车路径");
+        "• 图形化显示乘车路径\n"
+        "• 深色/浅色模式切换");
 }

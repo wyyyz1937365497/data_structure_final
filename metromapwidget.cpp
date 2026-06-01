@@ -1,4 +1,5 @@
 #include "metromapwidget.h"
+#include "theme.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QMouseEvent>
@@ -26,7 +27,7 @@ void MetroMapWidget::fitToView() {
     double dataH = maxY - minY;
     if (dataW <= 0 || dataH <= 0) return;
 
-    double margin = 40;
+    double margin = 50;
     double viewW = width() - 2 * margin;
     double viewH = height() - 2 * margin;
     if (viewW <= 0 || viewH <= 0) return;
@@ -52,7 +53,7 @@ QPointF MetroMapWidget::widgetToMap(const QPointF& widgetPos) const {
 void MetroMapWidget::paintEvent(QPaintEvent*) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.fillRect(rect(), QColor(248, 248, 252));
+    painter.fillRect(rect(), Theme::mapBackground());
 
     painter.save();
     drawLines(painter);
@@ -67,8 +68,7 @@ void MetroMapWidget::drawLines(QPainter& painter) {
     for (const MetroLine* line : m_network->getAllLines()) {
         if (line->stationIds.size() < 2) continue;
 
-        QPen pen(line->color, 3.0 / m_zoomFactor * m_zoomFactor);
-        pen.setWidthF(3.0);
+        QPen pen(line->color, 3.5);
         pen.setCapStyle(Qt::RoundCap);
         pen.setJoinStyle(Qt::RoundJoin);
         painter.setPen(pen);
@@ -85,23 +85,22 @@ void MetroMapWidget::drawLines(QPainter& painter) {
 }
 
 void MetroMapWidget::drawStations(QPainter& painter) {
-    QFont labelFont("Microsoft YaHei", 8);
-    painter.setFont(labelFont);
-
-    bool showAllLabels = m_zoomFactor > 1.2;
+    bool showAllLabels = m_zoomFactor > 0.9;
 
     for (const Station* s : m_network->getAllStations()) {
         QPointF wp = mapToWidget(s->mapPos);
         bool transfer = s->isTransfer();
         int r = transfer ? TRANSFER_RADIUS : STATION_RADIUS;
 
-        painter.setPen(QPen(Qt::black, transfer ? 2.0 : 1.5));
-        painter.setBrush(Qt::white);
+        painter.setPen(QPen(Theme::stationBorder(), transfer ? 2.5 : 1.8));
+        painter.setBrush(Theme::stationFill());
         painter.drawEllipse(wp, r, r);
 
         if (transfer || showAllLabels) {
-            painter.setPen(Qt::black);
-            QPointF textPos = wp + QPointF(r + 2, 4);
+            QFont labelFont("Microsoft YaHei", transfer ? 9 : 7);
+            painter.setFont(labelFont);
+            painter.setPen(Theme::labelText());
+            QPointF textPos = wp + QPointF(r + 3, 5);
             painter.drawText(textPos, s->name);
         }
     }
@@ -111,7 +110,10 @@ void MetroMapWidget::drawHighlightedRoute(QPainter& painter) {
     const auto& path = m_currentRoute.stationPath;
     if (path.size() < 2) return;
 
-    QPen routePen(QColor(0, 100, 255, 180), 7.0);
+    bool dark = Theme::isDark();
+    QColor routeColor = dark ? QColor(80, 160, 255, 180) : QColor(0, 100, 255, 180);
+
+    QPen routePen(routeColor, 7.0);
     routePen.setCapStyle(Qt::RoundCap);
     routePen.setJoinStyle(Qt::RoundJoin);
     painter.setPen(routePen);
@@ -154,7 +156,7 @@ void MetroMapWidget::drawHighlightedRoute(QPainter& painter) {
             painter.setPen(QPen(QColor(255, 140, 0), 2.5));
             painter.setBrush(QColor(255, 200, 50));
             painter.drawEllipse(tp, 9, 9);
-            painter.setPen(Qt::black);
+            painter.setPen(dark ? Qt::white : Qt::black);
             painter.setFont(QFont("Microsoft YaHei", 6));
             QRectF tRect(tp.x() - 8, tp.y() - 7, 16, 14);
             painter.drawText(tRect, Qt::AlignCenter, "换");
@@ -163,29 +165,29 @@ void MetroMapWidget::drawHighlightedRoute(QPainter& painter) {
 }
 
 void MetroMapWidget::drawLegend(QPainter& painter) {
-    int legendW = 130;
-    int lineH = 18;
+    int legendW = 140;
+    int lineH = 20;
     auto allLines = m_network->getAllLines();
-    int legendH = allLines.size() * lineH + 20;
+    int legendH = allLines.size() * lineH + 24;
 
     int x = width() - legendW - 10;
     int y = 10;
 
-    painter.fillRect(x, y, legendW, legendH, QColor(255, 255, 255, 210));
-    painter.setPen(QPen(Qt::gray, 1));
+    painter.fillRect(x, y, legendW, legendH, Theme::legendBackground());
+    painter.setPen(QPen(Theme::legendBorder(), 1));
     painter.drawRect(x, y, legendW, legendH);
 
-    painter.setPen(Qt::black);
+    painter.setPen(Theme::legendText());
     painter.setFont(QFont("Microsoft YaHei", 8, QFont::Bold));
-    painter.drawText(x + 5, y + 14, "线路图例");
+    painter.drawText(x + 5, y + 15, "线路图例");
 
     painter.setFont(QFont("Microsoft YaHei", 7));
-    int cy = y + 22;
+    int cy = y + 26;
     for (const MetroLine* line : allLines) {
         painter.setPen(QPen(line->color, 3));
-        painter.drawLine(x + 8, cy, x + 35, cy);
-        painter.setPen(Qt::black);
-        painter.drawText(x + 40, cy + 4, line->name);
+        painter.drawLine(x + 8, cy, x + 38, cy);
+        painter.setPen(Theme::legendText());
+        painter.drawText(x + 42, cy + 4, line->name);
         cy += lineH;
     }
 }
@@ -233,7 +235,7 @@ void MetroMapWidget::mouseReleaseEvent(QMouseEvent* event) {
 void MetroMapWidget::wheelEvent(QWheelEvent* event) {
     double factor = event->angleDelta().y() > 0 ? 1.15 : 1.0 / 1.15;
     double newZoom = m_zoomFactor * factor;
-    if (newZoom < 0.3 || newZoom > 5.0) return;
+    if (newZoom < 0.2 || newZoom > 5.0) return;
 
     QPointF mousePos = event->position();
     m_panOffset = mousePos - factor * (mousePos - m_panOffset);

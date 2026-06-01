@@ -1,4 +1,5 @@
 #include "routepanel.h"
+#include "theme.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QFrame>
@@ -232,4 +233,41 @@ void RoutePanel::displayResult(const RouteResult& result) {
     html += "</div>";
 
     m_resultDisplay->setHtml(html);
+}
+
+void RoutePanel::updateTheme() {
+    bool dark = Theme::isDark();
+
+    if (dark) {
+        setStyleSheet(
+            "QWidget { background-color: #1e1e1e; color: #ddd; }"
+            "QComboBox { background-color: #2d2d2d; color: #ddd; border: 1px solid #555; "
+            "border-radius: 4px; padding: 5px; }"
+            "QComboBox QAbstractItemView { background-color: #2d2d2d; color: #ddd; "
+            "selection-background-color: #3d3d3d; }"
+            "QComboBox::drop-down { border: none; }"
+            "QPushButton { background-color: #3d3d3d; color: #ddd; border: 1px solid #555; "
+            "border-radius: 4px; padding: 6px; }"
+            "QPushButton:hover { background-color: #4d4d4d; }"
+            "QTextEdit { background-color: #252525; color: #ddd; border: 1px solid #444; "
+            "border-radius: 4px; padding: 8px; }"
+            "QLabel { color: #ccc; }"
+            "QFrame { color: #555; }");
+        m_findButton->setStyleSheet(
+            "QPushButton { background-color: #0078D4; color: white; "
+            "font-weight: bold; padding: 8px; border-radius: 4px; }"
+            "QPushButton:hover { background-color: #106EBE; }");
+        m_hintLabel->setStyleSheet("color: #888; font-size: 11px; padding: 4px;");
+    } else {
+        setStyleSheet("");
+        m_findButton->setStyleSheet(
+            "QPushButton { background-color: #0078D4; color: white; "
+            "font-weight: bold; padding: 8px; border-radius: 4px; }"
+            "QPushButton:hover { background-color: #106EBE; }");
+        m_resultDisplay->setStyleSheet(
+            "QTextEdit { background-color: #F5F5F5; border: 1px solid #DDD; "
+            "border-radius: 4px; padding: 8px; }");
+        m_hintLabel->setStyleSheet("color: #888; font-size: 11px; padding: 4px;");
+    }
+    update();
 }

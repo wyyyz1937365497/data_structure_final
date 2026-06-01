@@ -9,7 +9,8 @@ SOURCES += \
     metromapwidget.cpp \
     routepanel.cpp \
     shanghaidata.cpp \
-    addlinedialog.cpp
+    addlinedialog.cpp \
+    theme.cpp
 
 HEADERS += \
     mainwindow.h \
@@ -19,7 +20,8 @@ HEADERS += \
     metromapwidget.h \
     routepanel.h \
     shanghaidata.h \
-    addlinedialog.h
+    addlinedialog.h \
+    theme.h
 
 FORMS += \
     mainwindow.ui

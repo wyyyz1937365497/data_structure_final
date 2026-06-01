@@ -16,6 +16,8 @@ public:
 
     void setStartStation(int stationId);
     void setEndStation(int stationId);
+    void populateStationList();
+    void updateTheme();
 
 public slots:
     void onStationClicked(int stationId);
@@ -28,7 +30,6 @@ signals:
 
 private:
     void setupUI();
-    void populateStationList();
     void displayResult(const RouteResult& result);
 
     MetroNetwork* m_network;

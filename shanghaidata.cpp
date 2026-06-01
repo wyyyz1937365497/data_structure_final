@@ -15,6 +15,8 @@ struct LineDef {
     QVector<StationDef> stations;
 };
 
+static constexpr double COORD_SCALE = 1.8;
+
 int addOrGetStation(MetroNetwork& network, const QString& name, const QPointF& pos,
                     QMap<QString, int>& nameToId, int& nextId) {
     if (nameToId.contains(name)) {
@@ -24,7 +26,7 @@ int addOrGetStation(MetroNetwork& network, const QString& name, const QPointF& p
     Station s;
     s.id = id;
     s.name = name;
-    s.mapPos = pos;
+    s.mapPos = pos * COORD_SCALE;
     network.addStation(s);
     nameToId[name] = id;
     return id;
