@@ -9,8 +9,8 @@ class MetroMapWidget : public QWidget {
 
 public:
     explicit MetroMapWidget(MetroNetwork* network, QWidget* parent = nullptr);
-    QSize sizeHint() const override { return QSize(1200, 1000); }
-    QSize minimumSizeHint() const override { return QSize(800, 600); }
+    QSize sizeHint() const override { return QSize(1100, 1000); }
+    QSize minimumSizeHint() const override { return QSize(700, 500); }
 
 public slots:
     void highlightRoute(const RouteResult& route);

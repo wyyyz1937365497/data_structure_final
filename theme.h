@@ -44,7 +44,7 @@ public:
             pal.setColor(QPalette::ToolTipText, QColor(220, 220, 220));
             pal.setColor(QPalette::PlaceholderText, QColor(120, 120, 120));
         }
-        QApplication::instance()->setPalette(pal);
+        static_cast<QApplication*>(QApplication::instance())->setPalette(pal);
     }
 
     // Theme-aware colors for custom painting
@@ -72,7 +72,7 @@ public:
 
 private:
     static bool detectSystemDark() {
-        QPalette sysPal = QApplication::instance()->palette();
+        QPalette sysPal = static_cast<QApplication*>(QApplication::instance())->palette();
         QColor windowColor = sysPal.color(QPalette::Window);
         return windowColor.lightness() < 128;
     }
